@@ -3,307 +3,917 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PlayerWorth AI — FIFA Player Valuation</title>
+    <title>PlayerWorth AI — AI-Powered Football Player Valuation</title>
+    <meta name="description" content="Estimate any FIFA player's market value with deep learning, team chemistry analysis, and positional fit scoring.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        *{ margin:0; padding:0; box-sizing:border-box; }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            color: #e0e0e0;
-            background: #0d1117;
-            line-height: 1.6;
+        :root {
+            --bg: #06080d;
+            --bg-card: #0d1117;
+            --bg-card-hover: #131921;
+            --border: #1b2332;
+            --text: #c9d1d9;
+            --text-muted: #6e7681;
+            --text-bright: #f0f6fc;
+            --accent: #667eea;
+            --accent2: #764ba2;
+            --accent-glow: rgba(102, 126, 234, 0.3);
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         }
 
-        /* ── Hero ─────────────────────────────────── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* ── Canvas Background ─────────────────── */
+        #particles-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ── Navbar ────────────────────────────── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(20px);
+            background: rgba(6, 8, 13, 0.75);
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.3s, background 0.3s;
+        }
+        nav.scrolled {
+            border-color: var(--border);
+            background: rgba(6, 8, 13, 0.92);
+        }
+        nav .logo {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--text-bright);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        nav .logo span {
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        nav .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+        nav .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        nav .nav-links a:hover { color: var(--text-bright); }
+        .nav-cta {
+            padding: 0.5rem 1.25rem;
+            background: var(--gradient);
+            color: #fff !important;
+            border-radius: 0.4rem;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .nav-cta:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        /* ── Hamburger (mobile) ────────────────── */
+        .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 5px; }
+        .hamburger span { width: 24px; height: 2px; background: var(--text); transition: 0.3s; }
+
+        /* ── Hero ──────────────────────────────── */
         .hero {
+            position: relative;
+            z-index: 1;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 2rem;
-            background: radial-gradient(ellipse at 50% 0%, #1a1a3e 0%, #0d1117 70%);
+            padding: 6rem 2rem 4rem;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            background: rgba(102, 126, 234, 0.06);
+            animation: fadeInDown 0.8s ease-out;
+        }
+        .hero-badge .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #3fb950;
+            animation: pulse 2s infinite;
         }
 
         .hero h1 {
-            font-size: clamp(2.5rem, 6vw, 4.5rem);
-            font-weight: 700;
-            background: linear-gradient(135deg, #667eea, #764ba2);
+            font-size: clamp(3rem, 8vw, 5.5rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            color: var(--text-bright);
+            max-width: 900px;
+            animation: fadeInUp 0.8s ease-out 0.1s both;
+        }
+        .hero h1 .gradient-text {
+            background: var(--gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            margin-bottom: 1rem;
         }
 
-        .hero p.tagline {
-            font-size: 1.25rem;
-            color: #a0aec0;
-            max-width: 600px;
-            margin-bottom: 2.5rem;
+        .hero .subtitle {
+            font-size: clamp(1.05rem, 2vw, 1.3rem);
+            color: var(--text-muted);
+            max-width: 620px;
+            margin: 1.5rem auto 2.5rem;
+            animation: fadeInUp 0.8s ease-out 0.25s both;
         }
 
-        .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
 
         .btn {
-            display: inline-block;
-            padding: 0.85rem 2rem;
-            border-radius: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.9rem 2rem;
+            border-radius: 0.6rem;
             text-decoration: none;
             font-weight: 600;
             font-size: 1rem;
-            transition: transform .2s, box-shadow .2s;
+            transition: transform 0.25s, box-shadow 0.25s;
+            cursor: pointer;
         }
         .btn:hover { transform: translateY(-2px); }
 
         .btn-primary {
-            background: linear-gradient(135deg, #667eea, #764ba2);
+            background: var(--gradient);
             color: #fff;
-            box-shadow: 0 4px 20px rgba(102,126,234,.4);
+            box-shadow: 0 4px 25px var(--accent-glow);
         }
-        .btn-primary:hover { box-shadow: 0 8px 30px rgba(102,126,234,.6); }
+        .btn-primary:hover { box-shadow: 0 8px 40px rgba(102,126,234,0.5); }
 
-        .btn-secondary {
-            border: 1px solid #444;
-            color: #e0e0e0;
+        .btn-outline {
+            border: 1px solid var(--border);
+            color: var(--text);
             background: transparent;
         }
-        .btn-secondary:hover { border-color: #667eea; color: #667eea; }
-
-        /* ── Sections ─────────────────────────────── */
-        section { padding: 5rem 2rem; max-width: 1000px; margin: 0 auto; }
-
-        section h2 {
-            font-size: 2rem;
-            margin-bottom: 2rem;
-            text-align: center;
-            color: #fff;
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 4px 20px rgba(102,126,234,0.15);
         }
 
-        /* ── Features grid ────────────────────────── */
-        .features {
+        /* ── Stats Bar ─────────────────────────── */
+        .stats-bar {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            flex-wrap: wrap;
+            padding: 3rem 2rem;
+            animation: fadeInUp 0.8s ease-out 0.55s both;
+        }
+        .stat { text-align: center; }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        /* ── Section commons ───────────────────── */
+        .section {
+            position: relative;
+            z-index: 1;
+            padding: 6rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        .section-header .eyebrow {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+        }
+        .section-header h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            color: var(--text-bright);
+            letter-spacing: -0.02em;
+        }
+        .section-header p {
+            color: var(--text-muted);
+            margin-top: 1rem;
+            max-width: 550px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* ── Divider glow ──────────────────────── */
+        .glow-divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+            opacity: 0.3;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ── Features ──────────────────────────── */
+        .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 1.5rem;
         }
-
-        .card {
-            background: #161b22;
-            border: 1px solid #21262d;
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem;
+            transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--gradient);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(102,126,234,0.3);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-icon {
+            width: 3rem; height: 3rem;
             border-radius: 0.75rem;
-            padding: 1.8rem;
-            transition: border-color .2s;
-        }
-        .card:hover { border-color: #667eea; }
-
-        .card .icon { font-size: 2rem; margin-bottom: 0.75rem; }
-        .card h3 { font-size: 1.15rem; color: #fff; margin-bottom: 0.5rem; }
-        .card p { color: #8b949e; font-size: 0.95rem; }
-
-        /* ── Pipeline ─────────────────────────────── */
-        .pipeline-steps {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .step {
-            display: flex;
-            align-items: flex-start;
-            gap: 1rem;
-            background: #161b22;
-            border-left: 4px solid #667eea;
-            border-radius: 0.5rem;
-            padding: 1.2rem 1.5rem;
-        }
-
-        .step-num {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: #fff;
-            width: 2.2rem;
-            height: 2.2rem;
-            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+            background: rgba(102,126,234,0.1);
+            border: 1px solid rgba(102,126,234,0.15);
+        }
+        .feature-card h3 {
+            font-size: 1.1rem;
             font-weight: 700;
-            flex-shrink: 0;
+            color: var(--text-bright);
+            margin-bottom: 0.5rem;
+        }
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
         }
 
-        .step-text strong { color: #fff; }
-        .step-text span { color: #8b949e; }
-
-        /* ── Tech badges ──────────────────────────── */
-        .tech-row {
+        /* ── Pipeline ──────────────────────────── */
+        .pipeline-container {
+            position: relative;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .pipeline-line {
+            position: absolute;
+            left: 1.85rem;
+            top: 0; bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--accent), var(--accent2), transparent);
+        }
+        .pipeline-step {
             display: flex;
-            flex-wrap: wrap;
+            align-items: flex-start;
+            gap: 1.5rem;
+            padding: 1.5rem 0;
+            position: relative;
+        }
+        .pipeline-dot {
+            width: 3.7rem; height: 3.7rem;
+            border-radius: 50%;
+            background: var(--bg);
+            border: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
             justify-content: center;
-            gap: 0.75rem;
-            margin-top: 1rem;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--accent);
+            flex-shrink: 0;
+            z-index: 2;
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        .pipeline-step:hover .pipeline-dot {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            border-color: transparent;
+        }
+        .pipeline-content h3 {
+            color: var(--text-bright);
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .pipeline-content p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
         }
 
-        .badge {
-            background: #161b22;
-            border: 1px solid #21262d;
-            padding: 0.5rem 1.2rem;
-            border-radius: 2rem;
-            font-size: 0.9rem;
-            color: #c9d1d9;
-        }
-
-        /* ── CTA Banner ───────────────────────────── */
-        .cta {
-            text-align: center;
-            padding: 4rem 2rem;
-            background: linear-gradient(135deg, rgba(102,126,234,.15), rgba(118,75,162,.15));
-            border-radius: 1rem;
-            margin: 3rem auto;
+        /* ── Tech Stack ──────────────────────── */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
             max-width: 800px;
+            margin: 0 auto;
+        }
+        .tech-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            transition: border-color 0.3s, transform 0.3s;
+        }
+        .tech-item:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        .tech-item .tech-icon { font-size: 1.5rem; flex-shrink: 0; }
+        .tech-item .tech-name {
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: var(--text-bright);
         }
 
-        .cta h2 { margin-bottom: 1rem; }
-        .cta p { color: #a0aec0; margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto; }
-
-        /* ── Footer ───────────────────────────────── */
-        footer {
+        /* ── Demo Mockup ──────────────────────── */
+        .demo-section {
+            position: relative;
+            z-index: 1;
             text-align: center;
-            padding: 2rem;
-            color: #484f58;
-            font-size: 0.85rem;
-            border-top: 1px solid #21262d;
+            padding: 4rem 2rem 6rem;
+            max-width: 960px;
+            margin: 0 auto;
         }
-        footer a { color: #667eea; text-decoration: none; }
+        .demo-mockup {
+            position: relative;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 80px rgba(0,0,0,0.5), 0 0 60px rgba(102,126,234,0.08);
+            background: var(--bg-card);
+            margin-top: 3rem;
+        }
+        .demo-topbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: #0d1117;
+            border-bottom: 1px solid var(--border);
+        }
+        .demo-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .demo-dot.r { background: #f85149; }
+        .demo-dot.y { background: #d29922; }
+        .demo-dot.g { background: #3fb950; }
+        .demo-body {
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .demo-body .mock-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 0.7rem 1rem;
+            border-radius: 0.5rem;
+            background: #161b22;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .demo-body .mock-result {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .demo-body .mock-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* ── CTA ──────────────────────────────── */
+        .cta-section {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 6rem 2rem;
+        }
+        .cta-box {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 4rem 3rem;
+            border-radius: 1.5rem;
+            background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.08));
+            border: 1px solid rgba(102,126,234,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle at center, rgba(102,126,234,0.06), transparent 60%);
+            animation: rotateSlow 20s linear infinite;
+        }
+        .cta-box h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-bright);
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        .cta-box p {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            position: relative;
+        }
+        .cta-box .btn { position: relative; }
+
+        /* ── Footer ────────────────────────────── */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 2.5rem 2rem;
+            border-top: 1px solid var(--border);
+        }
+        footer p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
         footer a:hover { text-decoration: underline; }
+
+        /* ── Animations ────────────────────────── */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.5); }
+        }
+        @keyframes rotateSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── Responsive ────────────────────────── */
+        @media (max-width: 768px) {
+            nav .nav-links { display: none; }
+            .hamburger { display: flex; }
+            nav .nav-links.open {
+                display: flex;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0; right: 0;
+                background: rgba(6,8,13,0.97);
+                padding: 1.5rem 2rem;
+                border-bottom: 1px solid var(--border);
+                gap: 1rem;
+            }
+            .stats-bar { gap: 2rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .demo-body .mock-result { font-size: 2rem; }
+            .cta-box { padding: 2.5rem 1.5rem; }
+        }
     </style>
 </head>
 <body>
 
-<!-- ════════════════════════ HERO ════════════════════════ -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ══════════════ NAVBAR ══════════════ -->
+<nav id="navbar">
+    <a href="#" class="logo">⚽ <span>PlayerWorth AI</span></a>
+    <ul class="nav-links" id="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pipeline">How It Works</a></li>
+        <li><a href="#tech">Tech Stack</a></li>
+        <li><a href="https://playerworth-ai.streamlit.app" class="nav-cta">Try Demo</a></li>
+    </ul>
+    <div class="hamburger" id="hamburger" onclick="document.getElementById('nav-links').classList.toggle('open')">
+        <span></span><span></span><span></span>
+    </div>
+</nav>
+
+<!-- ══════════════ HERO ══════════════ -->
 <div class="hero">
-    <h1>PlayerWorth AI ⚽</h1>
-    <p class="tagline">
-        AI-powered football player valuation — club-specific pricing using team chemistry, positional fit, and deep learning.
+    <div class="hero-badge">
+        <span class="dot"></span>
+        Live on Streamlit Cloud
+    </div>
+    <h1>
+        Know What Any<br>
+        Player Is <span class="gradient-text">Really Worth</span>
+    </h1>
+    <p class="subtitle">
+        Deep learning meets football analytics. Get club-specific player valuations powered by PyTorch, team chemistry scoring, and positional fit analysis.
     </p>
-    <div class="btn-group">
-        <!-- UPDATE THIS LINK with your Streamlit URL -->
-        <a href="YOUR_STREAMLIT_LINK_HERE" class="btn btn-primary" id="demo-link">🚀 Try Live Demo</a>
-        <a href="https://github.com/Abhinashroy/PlaWorDet" class="btn btn-secondary">📂 View Source</a>
+    <div class="hero-buttons">
+        <a href="https://playerworth-ai.streamlit.app" class="btn btn-primary">
+            🚀 Launch App
+        </a>
+        <a href="https://github.com/Abhinashroy/PlayerWorth-AI" class="btn btn-outline">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            Source Code
+        </a>
     </div>
 </div>
 
-<!-- ════════════════════════ FEATURES ════════════════════════ -->
-<section>
-    <h2>Features</h2>
-    <div class="features">
-        <div class="card">
-            <div class="icon">🧠</div>
-            <h3>Performance Analysis</h3>
-            <p>MLP neural network analyses player stats like dribbling, passing, overall rating to predict a base market price.</p>
+<!-- ══════════════ STATS ══════════════ -->
+<div class="stats-bar reveal">
+    <div class="stat">
+        <div class="stat-number" data-target="33000">0</div>
+        <div class="stat-label">Players</div>
+    </div>
+    <div class="stat">
+        <div class="stat-number" data-target="1100">0</div>
+        <div class="stat-label">Clubs</div>
+    </div>
+    <div class="stat">
+        <div class="stat-number" data-target="7">0</div>
+        <div class="stat-label">FIFA Editions</div>
+    </div>
+    <div class="stat">
+        <div class="stat-number" data-target="4">0</div>
+        <div class="stat-label">ML Models</div>
+    </div>
+</div>
+
+<div class="glow-divider"></div>
+
+<!-- ══════════════ FEATURES ══════════════ -->
+<section id="features" class="section">
+    <div class="section-header reveal">
+        <div class="eyebrow">Features</div>
+        <h2>Everything You Need for<br>Player Valuation</h2>
+        <p>A complete ML pipeline that goes beyond simple stat lookups.</p>
+    </div>
+    <div class="features-grid">
+        <div class="feature-card reveal">
+            <div class="feature-icon">🧠</div>
+            <h3>Neural Network Pricing</h3>
+            <p>A multi-layer perceptron analyses dribbling, passing, shooting, and 5+ other attributes to predict a base market price for every player.</p>
         </div>
-        <div class="card">
-            <div class="icon">🔄</div>
-            <h3>Team Chemistry</h3>
-            <p>Weighted Pearson correlation measures how well a player fits into a club's existing squad philosophy.</p>
+        <div class="feature-card reveal">
+            <div class="feature-icon">🤝</div>
+            <h3>Team Chemistry Score</h3>
+            <p>Weighted Pearson correlation measures how well a player's style fits a club's existing squad — making every valuation context-aware.</p>
         </div>
-        <div class="card">
-            <div class="icon">📊</div>
-            <h3>Positional Fit</h3>
-            <p>Binary position tree computes distance between preferred and required position, adjusting price accordingly.</p>
+        <div class="feature-card reveal">
+            <div class="feature-icon">🌳</div>
+            <h3>Position Tree Distance</h3>
+            <p>A binary tree models positional relationships. Playing Messi as a GK? The price penalty reflects just how far off that is.</p>
         </div>
-        <div class="card">
-            <div class="icon">💰</div>
+        <div class="feature-card reveal">
+            <div class="feature-icon">📊</div>
             <h3>Stacking Ensemble</h3>
-            <p>XGBoost, Ridge, Lasso, and Linear regression combined via stacking for robust, refined predictions.</p>
+            <p>Four regressors — Linear, Ridge, Lasso, and XGBoost — stacked together for robust, well-calibrated final predictions.</p>
         </div>
-        <div class="card">
-            <div class="icon">🔍</div>
-            <h3>Smart Search</h3>
-            <p>Type-to-search dropdowns across 33,000+ players and 1,100+ clubs for instant lookup.</p>
+        <div class="feature-card reveal">
+            <div class="feature-icon">🔍</div>
+            <h3>Instant Search</h3>
+            <p>Type-to-search dropdowns across 33K+ players and 1,100+ clubs. Find any player from FIFA 17 to FIFA 23 in milliseconds.</p>
         </div>
-        <div class="card">
-            <div class="icon">🏟️</div>
+        <div class="feature-card reveal">
+            <div class="feature-icon">🏟️</div>
             <h3>Club-Specific Pricing</h3>
-            <p>Same player, different price for different clubs — valuations adapt to each team's needs.</p>
+            <p>The same player gets different valuations for different clubs. Ronaldo to Barcelona vs. Ronaldo to Burnley — vastly different numbers.</p>
         </div>
     </div>
 </section>
 
-<!-- ════════════════════════ PIPELINE ════════════════════════ -->
-<section>
-    <h2>How It Works</h2>
-    <div class="pipeline-steps">
-        <div class="step">
-            <div class="step-num">1</div>
-            <div class="step-text">
-                <strong>User Input</strong><br>
-                <span>Player name, target club, and desired position.</span>
-            </div>
+<div class="glow-divider"></div>
+
+<!-- ══════════════ DEMO MOCKUP ══════════════ -->
+<div class="demo-section reveal">
+    <div class="section-header">
+        <div class="eyebrow">See it in action</div>
+        <h2>Simple. Fast. Accurate.</h2>
+        <p>Pick a player, choose a club, get a real-time valuation.</p>
+    </div>
+    <div class="demo-mockup">
+        <div class="demo-topbar">
+            <span class="demo-dot r"></span>
+            <span class="demo-dot y"></span>
+            <span class="demo-dot g"></span>
+            <span style="flex:1; text-align:center; color: var(--text-muted); font-size:0.8rem;">playerworth-ai.streamlit.app</span>
         </div>
-        <div class="step">
-            <div class="step-num">2</div>
-            <div class="step-text">
-                <strong>Base Price MLP</strong><br>
-                <span>Neural network predicts a raw price from core stats.</span>
-            </div>
-        </div>
-        <div class="step">
-            <div class="step-num">3</div>
-            <div class="step-text">
-                <strong>Position Prediction</strong><br>
-                <span>Another MLP predicts optimal natural position from 19 skill attributes.</span>
-            </div>
-        </div>
-        <div class="step">
-            <div class="step-num">4</div>
-            <div class="step-text">
-                <strong>Similarity Score</strong><br>
-                <span>Weighted Pearson correlation compares player to the club's current squad.</span>
-            </div>
-        </div>
-        <div class="step">
-            <div class="step-num">5</div>
-            <div class="step-text">
-                <strong>Stacking Regressor</strong><br>
-                <span>Ensemble of Linear, Ridge, Lasso, XGBoost refines the prediction.</span>
-            </div>
-        </div>
-        <div class="step">
-            <div class="step-num">6</div>
-            <div class="step-text">
-                <strong>Position Adjustment</strong><br>
-                <span>Binary tree distance penalises positional mismatch for the final value.</span>
-            </div>
+        <div class="demo-body">
+            <input class="mock-input" value="L. Messi" readonly>
+            <input class="mock-input" value="FC Barcelona" readonly>
+            <div class="mock-label">Estimated Transfer Value</div>
+            <div class="mock-result">€ 78.72 M</div>
+            <a href="https://playerworth-ai.streamlit.app" class="btn btn-primary" style="margin-top:0.5rem">Open Live App →</a>
         </div>
     </div>
-</section>
-
-<!-- ════════════════════════ TECH STACK ════════════════════════ -->
-<section>
-    <h2>Tech Stack</h2>
-    <div class="tech-row">
-        <span class="badge">🔥 PyTorch</span>
-        <span class="badge">📈 scikit-learn</span>
-        <span class="badge">🌳 XGBoost</span>
-        <span class="badge">🖥️ Streamlit</span>
-        <span class="badge">🐼 Pandas</span>
-        <span class="badge">🔢 NumPy</span>
-    </div>
-</section>
-
-<!-- ════════════════════════ CTA ════════════════════════ -->
-<div class="cta">
-    <h2>Try it now</h2>
-    <p>Search any FIFA player across 7 editions, pick a club, and see their estimated market value instantly.</p>
-    <!-- UPDATE THIS LINK with your Streamlit URL -->
-    <a href="YOUR_STREAMLIT_LINK_HERE" class="btn btn-primary" id="demo-link-2">🚀 Launch App</a>
 </div>
 
-<!-- ════════════════════════ FOOTER ════════════════════════ -->
+<div class="glow-divider"></div>
+
+<!-- ══════════════ PIPELINE ══════════════ -->
+<section id="pipeline" class="section">
+    <div class="section-header reveal">
+        <div class="eyebrow">Under the Hood</div>
+        <h2>How It Works</h2>
+        <p>Six-stage ML pipeline from raw input to final valuation.</p>
+    </div>
+    <div class="pipeline-container">
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">1</div>
+            <div class="pipeline-content">
+                <h3>Player & Club Selection</h3>
+                <p>User picks a player, target club, and desired position from searchable dropdowns.</p>
+            </div>
+        </div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">2</div>
+            <div class="pipeline-content">
+                <h3>Base Price Prediction</h3>
+                <p>A PyTorch MLP (8→128→1024→512→128→64→1) predicts the raw market price from core player attributes.</p>
+            </div>
+        </div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">3</div>
+            <div class="pipeline-content">
+                <h3>Position Classification</h3>
+                <p>A second MLP classifies the player's natural position from 19 skill features, used for positional adjustment.</p>
+            </div>
+        </div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">4</div>
+            <div class="pipeline-content">
+                <h3>Similarity Scoring</h3>
+                <p>Weighted Pearson correlation compares the player's profile against every squad member in the target club.</p>
+            </div>
+        </div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">5</div>
+            <div class="pipeline-content">
+                <h3>Stacking Regressor</h3>
+                <p>An ensemble of Linear, Ridge, Lasso, and XGBoost regressors refines the price using base price + similarity.</p>
+            </div>
+        </div>
+        <div class="pipeline-step reveal">
+            <div class="pipeline-dot">6</div>
+            <div class="pipeline-content">
+                <h3>Positional Adjustment</h3>
+                <p>Binary tree distance between natural and desired position applies a final penalty or bonus to the valuation.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- ══════════════ TECH STACK ══════════════ -->
+<section id="tech" class="section">
+    <div class="section-header reveal">
+        <div class="eyebrow">Built With</div>
+        <h2>Tech Stack</h2>
+    </div>
+    <div class="tech-grid reveal">
+        <div class="tech-item">
+            <span class="tech-icon">🔥</span>
+            <span class="tech-name">PyTorch</span>
+        </div>
+        <div class="tech-item">
+            <span class="tech-icon">📈</span>
+            <span class="tech-name">scikit-learn</span>
+        </div>
+        <div class="tech-item">
+            <span class="tech-icon">🌳</span>
+            <span class="tech-name">XGBoost</span>
+        </div>
+        <div class="tech-item">
+            <span class="tech-icon">🖥️</span>
+            <span class="tech-name">Streamlit</span>
+        </div>
+        <div class="tech-item">
+            <span class="tech-icon">🐼</span>
+            <span class="tech-name">Pandas</span>
+        </div>
+        <div class="tech-item">
+            <span class="tech-icon">🔢</span>
+            <span class="tech-name">NumPy</span>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════ CTA ══════════════ -->
+<div class="cta-section">
+    <div class="cta-box reveal">
+        <h2>Ready to try it?</h2>
+        <p>Search any FIFA player, pick a club, and get an AI-generated transfer valuation in seconds.</p>
+        <a href="https://playerworth-ai.streamlit.app" class="btn btn-primary">🚀 Launch PlayerWorth AI</a>
+    </div>
+</div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
 <footer>
-    Built by <a href="https://github.com/Abhinashroy">Abhinash Roy</a> &nbsp;·&nbsp;
-    <a href="https://github.com/Abhinashroy/PlaWorDet">Source Code</a> &nbsp;·&nbsp;
-    PlayerWorth AI &copy; 2026
+    <p>
+        Built by <a href="https://github.com/Abhinashroy">Abhinash Roy</a> &nbsp;·&nbsp;
+        <a href="https://github.com/Abhinashroy/PlayerWorth-AI">GitHub</a> &nbsp;·&nbsp;
+        PlayerWorth AI &copy; 2026
+    </p>
 </footer>
+
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<script>
+// ── Particle canvas ──────────────────────
+(function() {
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, particles = [];
+
+    function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = document.body.scrollHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    class Particle {
+        constructor() { this.reset(); }
+        reset() {
+            this.x = Math.random() * w;
+            this.y = Math.random() * h;
+            this.r = Math.random() * 1.5 + 0.5;
+            this.dx = (Math.random() - 0.5) * 0.3;
+            this.dy = (Math.random() - 0.5) * 0.3;
+            this.opacity = Math.random() * 0.35 + 0.05;
+        }
+        update() {
+            this.x += this.dx;
+            this.y += this.dy;
+            if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) this.reset();
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(102,126,234,${this.opacity})`;
+            ctx.fill();
+        }
+    }
+
+    for (let i = 0; i < 90; i++) particles.push(new Particle());
+
+    function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => { p.update(); p.draw(); });
+        for (let i = 0; i < particles.length; i++) {
+            for (let j = i + 1; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 140) {
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.strokeStyle = `rgba(102,126,234,${0.07 * (1 - dist / 140)})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    animate();
+})();
+
+// ── Navbar scroll effect ─────────────────
+window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ── Scroll reveal ────────────────────────
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Counter animation ────────────────────
+const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            const el = entry.target;
+            const target = parseInt(el.dataset.target);
+            const suffix = target >= 1000 ? '+' : '';
+            let current = 0;
+            const step = target / 60;
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                el.textContent = Math.floor(current).toLocaleString() + suffix;
+            }, 25);
+            counterObserver.unobserve(el);
+        }
+    });
+}, { threshold: 0.5 });
+document.querySelectorAll('.stat-number[data-target]').forEach(el => counterObserver.observe(el));
+</script>
 
 </body>
 </html>

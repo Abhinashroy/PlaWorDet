@@ -10,9 +10,9 @@
 
 ## 🌐 Live Demo
 
-> **Try the app →** [YOUR_STREAMLIT_LINK_HERE](YOUR_STREAMLIT_LINK_HERE)
+> **Try the app →** [playerworth-ai.streamlit.app](https://playerworth-ai.streamlit.app)
 >
-> *(Replace with your Streamlit Cloud URL once deployed)*
+> *(Live on Streamlit Cloud)*
 
 ---
 
@@ -59,8 +59,8 @@ User Input → Base Price MLP → Position MLP → Similarity Score → Stacking
 ## 🚀 Installation
 
 ```bash
-git clone https://github.com/Abhinashroy/PlaWorDet.git
-cd PlaWorDet
+git clone https://github.com/Abhinashroy/PlayerWorth-AI.git
+cd PlayerWorth-AI
 pip install -r requirements.txt
 ```
 
