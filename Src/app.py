@@ -5,7 +5,7 @@ import time
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="PlaWorDet - Player Worth Determination",
+    page_title="PlayerWorth AI",
     page_icon="⚽",
     layout="centered",
 )
@@ -167,13 +167,13 @@ if page == "⚽ Prediction":
 
 # ── ABOUT PAGE ──────────────────────────────────────────────────────────────
 else:
-    st.title("ℹ️ About PlaWorDet")
-    st.write("**PlaWorDet-WARP24** – FIFA Player Worth Determination Model")
+    st.title("ℹ️ About PlayerWorth AI")
+    st.write("**PlayerWorth AI** – FIFA Player Worth Determination Model")
     st.divider()
 
     st.subheader("What is this project?")
     st.write(
-        "PlaWorDet is an AI/ML system that estimates the market value of football players. "
+        "PlayerWorth AI is an AI/ML system that estimates the market value of football players. "
         "Unlike generic valuation tools, it provides **club-specific** prices by considering "
         "how well a player fits into a particular team's playing style, chemistry, and positional needs."
     )
@@ -224,4 +224,4 @@ else:
     """)
 
     st.divider()
-    st.caption("PlaWorDet-WARP24 • Built by Abhinash Roy")
+    st.caption("PlayerWorth AI • Built by Abhinash Roy")

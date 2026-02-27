@@ -1,149 +1,132 @@
-# PlaWorDet-WARP24 - FIFA Player Worth Determination Model
+# PlayerWorth AI ⚽
 
 <div align="center">
-<img src="Fifa.jpg" width="800" title="FIFA Logo">
+<img src="Fifa.jpg" width="800" title="PlayerWorth AI">
 </div>
 
-**PlaWorDet-WARP24** is an AI/ML project designed to calculate the value of football players based on a range of metrics, including performance statistics, team chemistry, and positional dynamics. This model is unique in its ability to offer club-specific valuations by considering existing team dynamics, enabling more informed bidding decisions in both in-game and real-life FIFA auctions.
+**PlayerWorth AI** is an AI/ML system that estimates the market value of football players with **club-specific pricing**. It factors in player performance statistics, team chemistry, and positional fit to produce accurate, context-aware valuations — useful for FIFA auction bidding and transfer analysis.
 
-## Objective
+---
 
-The primary goal of this project is to provide an accurate player worth estimation by incorporating the following factors:
-1. **Player Statistics**: Detailed analysis of player performance metrics.
-2. **Chemistry with Team**: Evaluation of the player’s fit into the current team setup.
-3. **Positional Analysis**: Assessment of how well the player matches the team's positional requirements.
+## 🌐 Live Demo
 
-## Features
+> **Try the app →** [YOUR_STREAMLIT_LINK_HERE](YOUR_STREAMLIT_LINK_HERE)
+>
+> *(Replace with your Streamlit Cloud URL once deployed)*
 
-1. **Club-Specific Valuation**: The model calculates a player’s worth relative to the specific club, considering the chemistry with existing players.
-2. **Bid Recommendation**: Suggests optimal bidding strategies based on player value and team dynamics.
-3. **Interactive Interface**: A user-friendly interface built using Streamlit for easy input and output of player valuations.
-4. **Scalability**: The project is designed to work with large football datasets and can be scaled across different leagues and clubs.
+---
 
-### Detailed Pipeline
+## 🎯 Objective
 
-1. **Input**: The user inputs new player statistics, preferred position, and club name.
-2. **Base Price Calculation**: The player's base price is predicted by passing their statistics through an MLP model.
-3. **Preferred Position Prediction**: The optimal position for the player is calculated using another MLP model.
-4. **Team Similarity Score**: The chemistry score is derived by comparing the new player with existing team members.
-5. **Club-Specific Value**: Mathematical transformations are applied to the base price and similarity score to generate a club-specific valuation.
-6. **Position Factor**: A binary tree is created where nodes represent positions, and the distance between the preferred and required position is calculated. This is used to adjust the player’s worth.
-7. **Final Valuation**: Club-specific value is adjusted based on the position factor to provide the final player worth.
+Provide accurate player worth estimation by incorporating:
 
-### Flowchart
+| Factor | Description |
+|--------|-------------|
+| **Player Statistics** | Detailed analysis of performance metrics (Dribbling, Passing, Overall, etc.) |
+| **Team Chemistry** | Similarity scoring evaluates how well a player fits into a club's existing squad |
+| **Positional Fit** | Binary position tree measures distance between preferred and required positions |
 
-<div align=center>
+## ✨ Features
+
+- **Club-Specific Valuation** — Same player, different price for different clubs based on team chemistry
+- **Searchable Interface** — Type-to-search dropdowns for 33,000+ players and 1,100+ clubs
+- **Position Adjustment** — Price penalty based on positional mismatch
+- **Stacking Ensemble** — XGBoost, Ridge, Lasso, and Linear regression combined for robust predictions
+- **Interactive Streamlit App** — Clean UI with instant results
+
+## 🔧 Pipeline
+
+```
+User Input → Base Price MLP → Position MLP → Similarity Score → Stacking Regressor → Position Adjustment → Final Price
+```
+
+<details>
+<summary><strong>Detailed steps</strong></summary>
+
+1. **Input** — User provides player name, target club, and desired position
+2. **Base Price MLP** — Neural network predicts raw price from core stats
+3. **Position Prediction** — Another MLP predicts optimal position from 19 skill attributes
+4. **Similarity Score** — Weighted Pearson correlation compares player to club's squad philosophy
+5. **Stacking Regressor** — Ensemble of Linear, Ridge, Lasso, XGBoost refines the price
+6. **Position Adjustment** — Binary tree distance penalises positional mismatch
+
+</details>
+
+<div align="center">
 <img src="plots/pipeline.png" width="700" title="Pipeline">
 </div>
 
-## Installation
-
-1. Clone the repository:
-    ```bash
-    git clone https://github.com/Abhinashroy/PlaWorDet.git
-    ```
-2. Navigate to the project directory:
-    ```bash
-    cd PlaWorDet-WARP24
-    ```
-
-## Usage
-
-1. **Install Requirements**: Install the necessary dependencies using `requirements.txt`.
-    ```bash
-    pip install -r requirements.txt
-    ```
-2. **Running the App**: Start the Streamlit app by running:
-    ```bash
-    streamlit run Src/app.py
-    ```
-
-## Important Note
-
-To ensure accurate predictions, users must input the player's name and club's name exactly as specified in the Excel file located in the `data` directory. This file contains the standardized format for names and clubs, which the model relies on for processing.
-
-## Files and Directories
+## 🚀 Installation
 
 ```bash
-PlaWorDet-WARP24/
-├── data/                       # Original, unmodified datasets
-├── models/                     # Trained model files
-│   ├── app2_f1.pth            # Saved model for the player worth prediction
-│   ├── best_params.json       # Best model parameters
-│   ├── label_encoder.pkl      # Label encoder for categorical data
-│   ├── poscalerfin.pkl        # Position scaling model
-│   └── pos_model_file.pth     # Position prediction model
-├── plots/                      # Visualization outputs
-│   ├── accuracy_plot.png      # Accuracy plot
-│   ├── loss_plot.png          # Loss plot
-│   ├── pipeline.png           # Pipeline flowchart
-├── src/                        # Source code for the project
-│   ├── app.py                 # Main app file for Streamlit
-│   ├── price_predictor.py     # Final inference pipeline
-│   ├── analysis.py            # Analyzes the dataset for insights
-│   ├── analysis_similarity.py # Examines price variations with similarity scores
-│   ├── FIFA01_merge.py        # Merges datasets from FIFA 17 to FIFA 23
-│   ├── position_tree.py       # Constructs a binary tree for positional representation
-│   ├── PositionPredictor.py   # Predicts the best preferred position for a player
-│   ├── Similarity_Score.py    # Calculates similarity scores between players
-│   ├── preprocess_data.py     # Preprocesses input data for the model
-│   └── worthpredictionbasic.py # Calculates the base price of a player
-├── LICENSE                     # License file
-├── README.md                   # Project README
-└── requirements.txt            # Project dependencies
+git clone https://github.com/Abhinashroy/PlaWorDet.git
+cd PlaWorDet
+pip install -r requirements.txt
 ```
 
-### File Descriptions
+## 📖 Usage
 
-- **`app.py`**: The main application file for running the project using Streamlit, providing a user interface for input and displaying player valuations.
-  
-- **`analysis.py`**: Contains code for analyzing the dataset, focusing on extracting insights from player statistics.
-  
-- **`analysis_similarity.py`**: Implements functionality to examine how a player's worth varies with their similarity to existing team members.
+```bash
+streamlit run Src/app.py
+```
 
-- **`FIFA01_merge.py`**: Responsible for merging the datasets from FIFA 17 to FIFA 23 into a comprehensive dataset for analysis.
+Open `http://localhost:8501` in your browser. Select a player, club, and position, then click **Calculate Price**.
 
-- **`position_tree.py`**: Constructs a binary tree structure representing player positions, where nodes contain positions with similar characteristics.
+## 📁 Project Structure
 
-- **`PositionPredictor.py`**: Contains the logic for predicting the best position for a player based on their skills and team needs.
+```
+PlayerWorth-AI/
+├── Data/                        # FIFA 17–23 datasets
+├── model/                       # Trained model weights & scalers
+│   ├── app2_f1.pth             # Worth prediction MLP
+│   ├── pos_model_file.pth      # Position classifier MLP
+│   ├── best_params.json        # Tuned hyperparameters
+│   ├── label_encoder.pkl       # Position label encoder
+│   └── *.pkl                   # Saved scalers
+├── plots/                       # Accuracy, loss, pipeline diagrams
+├── result/                      # Prediction output CSVs
+├── Src/
+│   ├── app.py                  # Streamlit web app
+│   ├── price_predictor.py      # Main inference pipeline
+│   ├── Similarity_Score.py     # Club-player similarity scoring
+│   ├── position_tree.py        # Binary position tree
+│   ├── PositionPredictor.py    # Position classifier training
+│   ├── worthpredictionbasic.py # Worth MLP training
+│   ├── FIFA01_merge.py         # Dataset merging
+│   ├── preprocess_data.py      # Data preprocessing
+│   └── analysis*.py            # Analysis & visualization
+├── requirements.txt
+├── LICENSE
+└── README.md
+```
 
-- **`price_predictor.py`**: The core inference pipeline that combines all previous steps to determine the final worth of a player.
+## 🛠️ Tech Stack
 
-- **`Similarity_Score.py`**: Calculates the similarity score between the new player and existing players on the team to inform the valuation process.
+| Component | Technology |
+|-----------|-----------|
+| Neural Networks | PyTorch |
+| Ensemble Model | scikit-learn, XGBoost |
+| Web App | Streamlit |
+| Data Processing | Pandas, NumPy |
 
-- **`preprocess_data.py`**: Responsible for preprocessing the raw input data to ensure quality and consistency before it is fed into the model.
+## 📊 Datasets
 
-- **`worthpredictionbasic.py`**: Contains the code to find the base price of a player based on their statistics using a multi-layer perceptron (MLP).
+Trained on official FIFA datasets spanning **FIFA 17 – FIFA 23**, covering **~50,000 unique players** across **1,100+ clubs**.
 
-## Deployed Website
+## 🔮 Future Scope
 
-You can access the deployed version of the PlaWorDet-WARP24 application at the following link:
+- Real-time stats integration during live matches
+- Player injury and transfer history data
+- Expansion to other sports
+- Personalized bidding recommendations
 
-[Deployed Website](https://plawordet.streamlit.app)  
+## 📜 License
 
-### Website Screenshots
+This project is licensed under the [GNU GPL v3](LICENSE).
 
-Below are some screenshots of the deployed website interface:
+---
 
-1. **Player Worth Prediction Page**:
-    <div align="center">
-    <img src="Player_prediction.png" width="800" title="Player prediction">
-    </div>
-
-2. **About Page**:
-    <div align="center">
-    <img src="About.png" width="800" title="About">
-    </div>   
-
-
-
-## Future Scope
-
-1. **Enhanced Data Sources**: Incorporating additional datasets, such as player injuries, transfer history, and external performance metrics, could improve the accuracy of valuations.
-2. **Real-Time Analytics**: Developing a live feed that updates player statistics in real-time during games could enhance the model’s utility.
-3. **Expansion to Other Sports**: Adapting the model for use in other sports could broaden its application and impact.
-4. **User Personalization**: Implementing user-specific recommendations based on their bidding history or team strategies could make the model more effective.
-
-## License
-
-This project is licensed under the MIT License. For more details, see the [LICENSE](LICENSE) file.
+<div align="center">
+<strong>Built by Abhinash Roy</strong><br>
+<a href="https://github.com/Abhinashroy">GitHub</a>
+</div>
